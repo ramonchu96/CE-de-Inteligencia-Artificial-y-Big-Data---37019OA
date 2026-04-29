@@ -55,8 +55,6 @@ docker ps
 
 - Salud del sistema: `http://localhost:8000/health`
 - Documentación Swagger: `http://localhost:8000/docs`
-- Predicciones históricas: `http://localhost:8000/predictions/MANZANA`
-- Modelos registrados: `http://localhost:8000/models`
 
 
 ## Ejecutar ETL manualmente

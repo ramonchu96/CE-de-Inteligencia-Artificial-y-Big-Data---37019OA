@@ -1,0 +1,70 @@
+version: "3.9"
+services:
+  postgres:
+    image: postgres:16
+    container_name: superfresh_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d
+    networks:
+      - superfresh_net
+
+  api:
+    build:
+      context: ./api
+    container_name: superfresh_api
+    restart: always
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./api/app:/app/app
+    networks:
+      - superfresh_net
+
+  spark:
+    image: apache/spark:4.0.2-python3
+    container_name: superfresh_spark
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    volumes:
+      - ./spark/jobs:/opt/spark/jobs
+      - ./spark/models:/opt/spark/models
+    working_dir: /opt/spark/jobs
+    command: >
+      /bin/bash -c "sleep infinity"
+    networks:
+      - superfresh_net
+
+  etl:
+    build:
+      context: ./etl
+    container_name: superfresh_etl
+    restart: "no"
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      ETL_SOURCE_FILE: /data/sales_history.csv
+    volumes:
+      - ./data:/data
+    networks:
+      - superfresh_net
+
+volumes:
+  postgres_data:
+
+networks:
+  superfresh_net:
+    driver: bridge
